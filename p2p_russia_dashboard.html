@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P2P Russia Market Analysis · MRT-245</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --c-bg: #f8f9fb;
+    --c-surface: #ffffff;
+    --c-border: #e2e4e9;
+    --c-text: #111827;
+    --c-muted: #6b7280;
+    --c-accent: #1d6fae;
+    --c-accent-bg: #e8f1f9;
+    --c-teal: #0f7c62;
+    --c-teal-bg: #e2f5ef;
+    --c-amber: #92560a;
+    --c-amber-bg: #fef4e2;
+    --c-red: #b91c1c;
+    --c-red-bg: #fef2f2;
+    --c-green: #15803d;
+    --c-green-bg: #f0fdf4;
+    --c-purple: #5b21b6;
+    --c-purple-bg: #f5f3ff;
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  body { font-family: var(--font); background: var(--c-bg); color: var(--c-text); font-size: 14px; line-height: 1.5; }
+
+  .header { background: var(--c-surface); border-bottom: 1px solid var(--c-border); padding: 18px 32px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .header-title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .header-sub { font-size: 12px; color: var(--c-muted); margin-top: 2px; }
+  .header-badge { background: var(--c-accent-bg); color: var(--c-accent); font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; }
+
+  .nav { background: var(--c-surface); border-bottom: 1px solid var(--c-border); padding: 0 32px; display: flex; gap: 0; overflow-x: auto; }
+  .nav-tab { padding: 12px 16px; font-size: 13px; color: var(--c-muted); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; user-select: none; transition: color .15s, border-color .15s; }
+  .nav-tab:hover { color: var(--c-text); }
+  .nav-tab.active { color: var(--c-accent); border-bottom-color: var(--c-accent); font-weight: 500; }
+
+  .main { padding: 28px 32px; max-width: 1100px; margin: 0 auto; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .section-title { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+  .section-desc { font-size: 13px; color: var(--c-muted); margin-bottom: 24px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .col-span-2 { grid-column: span 2; }
+
+  .card { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 10px; padding: 20px; }
+  .card-title { font-size: 13px; font-weight: 600; margin-bottom: 16px; color: var(--c-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+
+  .kpi { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 10px; padding: 16px 20px; }
+  .kpi-label { font-size: 12px; color: var(--c-muted); margin-bottom: 6px; }
+  .kpi-value { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+  .kpi-sub { font-size: 12px; color: var(--c-muted); margin-top: 3px; }
+
+  .tag { display: inline-block; font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 5px; margin: 2px; }
+  .tag-blue { background: var(--c-accent-bg); color: var(--c-accent); }
+  .tag-teal { background: var(--c-teal-bg); color: var(--c-teal); }
+  .tag-amber { background: var(--c-amber-bg); color: var(--c-amber); }
+  .tag-red { background: var(--c-red-bg); color: var(--c-red); }
+  .tag-green { background: var(--c-green-bg); color: var(--c-green); }
+
+  .bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .bar-label { font-size: 13px; min-width: 160px; color: var(--c-text); }
+  .bar-track { flex: 1; height: 8px; background: var(--c-border); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+  .bar-pct { font-size: 12px; color: var(--c-muted); min-width: 42px; text-align: right; }
+
+  .segment-item { border: 1px solid var(--c-border); border-radius: 8px; padding: 14px 16px; margin-bottom: 10px; }
+  .segment-name { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+  .segment-jbtd { font-size: 12px; color: var(--c-muted); line-height: 1.5; }
+  .segment-platform { margin-top: 8px; }
+
+  .competitor-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .competitor-table th { background: var(--c-bg); padding: 8px 10px; text-align: left; font-size: 11px; font-weight: 600; color: var(--c-muted); text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--c-border); }
+  .competitor-table td { padding: 9px 10px; border-bottom: 1px solid var(--c-border); vertical-align: top; line-height: 1.4; }
+  .competitor-table tr:last-child td { border-bottom: none; }
+  .competitor-table tr:hover td { background: var(--c-bg); }
+  .col-emcd { background: #f0fdf4 !important; }
+
+  .check { color: var(--c-green); font-size: 14px; }
+  .cross { color: var(--c-red); font-size: 14px; }
+
+  .issue-item { display: flex; gap: 14px; padding: 16px; border: 1px solid var(--c-border); border-radius: 8px; margin-bottom: 12px; }
+  .issue-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; }
+  .issue-icon.err { background: var(--c-red-bg); color: var(--c-red); }
+  .issue-icon.warn { background: var(--c-amber-bg); color: var(--c-amber); }
+  .issue-icon.info { background: var(--c-accent-bg); color: var(--c-accent); }
+  .issue-body { flex: 1; }
+  .issue-title { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+  .issue-detail { font-size: 12px; color: var(--c-muted); line-height: 1.5; }
+  .issue-fix { margin-top: 6px; font-size: 12px; color: var(--c-green); }
+
+  .driver-item { padding: 12px 14px; border-left: 3px solid var(--c-teal); border-radius: 0 8px 8px 0; background: var(--c-surface); border: 1px solid var(--c-border); border-left-color: var(--c-teal); margin-bottom: 8px; }
+  .barrier-item { padding: 12px 14px; border-left: 3px solid var(--c-red); border-radius: 0 8px 8px 0; background: var(--c-surface); border: 1px solid var(--c-border); border-left-color: var(--c-red); margin-bottom: 8px; }
+  .driver-item .item-title, .barrier-item .item-title { font-weight: 600; font-size: 13px; margin-bottom: 3px; }
+  .driver-item .item-impact, .barrier-item .item-impact { font-size: 11px; color: var(--c-muted); }
+
+  .awareness-row { display: grid; grid-template-columns: 220px 1fr 100px 80px; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--c-border); }
+  .awareness-row:last-child { border-bottom: none; }
+  .awareness-label { font-size: 13px; }
+  .signal-pill { font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 5px; text-align: center; }
+  .signal-strong { background: var(--c-teal-bg); color: var(--c-teal); }
+  .signal-moderate { background: var(--c-accent-bg); color: var(--c-accent); }
+  .signal-weak { background: var(--c-amber-bg); color: var(--c-amber); }
+
+  .legend-row { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; font-size: 12px; color: var(--c-muted); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; margin-right: 4px; }
+
+  .platform-logo { font-weight: 700; font-size: 11px; }
+
+  .scroll-table { overflow-x: auto; }
+  .scroll-table table { min-width: 700px; }
+
+  @media (max-width: 640px) {
+    .main { padding: 20px 16px; }
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .col-span-2 { grid-column: span 1; }
+    .awareness-row { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-title">P2P Russia Market Analysis</div>
+    <div class="header-sub">MRT-245 · Q1 2026 · RU/CIS Market</div>
+  </div>
+  <div class="header-badge">EMCD Research</div>
+</div>
+
+<nav class="nav" role="tablist">
+  <div class="nav-tab active" onclick="showSection('demographics')" role="tab">Demographics</div>
+  <div class="nav-tab" onclick="showSection('channels')" role="tab">Channels</div>
+  <div class="nav-tab" onclick="showSection('segments')" role="tab">Segments</div>
+  <div class="nav-tab" onclick="showSection('drivers')" role="tab">Drivers &amp; Barriers</div>
+  <div class="nav-tab" onclick="showSection('platforms')" role="tab">Platforms</div>
+  <div class="nav-tab" onclick="showSection('awareness')" role="tab">EMCD Awareness</div>
+  <div class="nav-tab" onclick="showSection('competitors')" role="tab">Competitors</div>
+  <div class="nav-tab" onclick="showSection('sources')" role="tab">Data Sources</div>
+</nav>
+
+<main class="main">
+
+<!-- DEMOGRAPHICS -->
+<section id="s-demographics" class="section active">
+  <h2 class="section-title">Audience Demographics</h2>
+  <p class="section-desc">P2P crypto audience profile in Russia · Q1 2026 · Source: SemRush Trends, RBC, Grinex Research, Sberanalytics</p>
+
+  <div class="grid-4" style="margin-bottom:20px">
+    <div class="kpi"><div class="kpi-label">Male audience</div><div class="kpi-value" style="color:var(--c-accent)">85.6%</div><div class="kpi-sub">Economically active 25–54</div></div>
+    <div class="kpi"><div class="kpi-label">Core age group</div><div class="kpi-value" style="color:var(--c-teal)">35–44</div><div class="kpi-sub">24.9% share · peak segment</div></div>
+    <div class="kpi"><div class="kpi-label">Active P2P users</div><div class="kpi-value">2–5%</div><div class="kpi-sub">of adult crypto holders</div></div>
+    <div class="kpi"><div class="kpi-label">Crypto-aware adults</div><div class="kpi-value">62–64%</div><div class="kpi-sub">know crypto, haven't entered</div></div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:20px">
+    <div class="card">
+      <div class="card-title">Age distribution (Q1 2026 avg)</div>
+      <div class="legend-row">
+        <span><span class="legend-dot" style="background:#1d6fae"></span>Share of P2P audience</span>
+      </div>
+      <div style="position:relative;height:220px"><canvas id="ageChart" role="img" aria-label="Bar chart of P2P audience age distribution: 18-24 12.4%, 25-34 21.3%, 35-44 24.9%, 45-54 21.3%, 55-64 14.7%, 65+ 5.6%">Age distribution Q1 2026: 18-24 12.4%, 25-34 21.3%, 35-44 24.9%, 45-54 21.3%, 55-64 14.7%, 65+ 5.6%.</canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Gender split</div>
+      <div class="legend-row">
+        <span><span class="legend-dot" style="background:#1d6fae"></span>Male 85.6%</span>
+        <span><span class="legend-dot" style="background:#b5d4f4"></span>Female 14.4%</span>
+      </div>
+      <div style="position:relative;height:220px"><canvas id="genderChart" role="img" aria-label="Donut chart: Male 85.6%, Female 14.4%">Gender: Male 85.6%, Female 14.4%.</canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Capital allocation in crypto</div>
+      <div class="bar-row"><span class="bar-label">5–10% of portfolio</span><div class="bar-track"><div class="bar-fill" style="width:42%;background:#1d6fae"></div></div><span class="bar-pct">42%</span></div>
+      <div class="bar-row"><span class="bar-label">10–25%</span><div class="bar-track"><div class="bar-fill" style="width:29%;background:#378add"></div></div><span class="bar-pct">29%</span></div>
+      <div class="bar-row"><span class="bar-label">25–50%</span><div class="bar-track"><div class="bar-fill" style="width:16%;background:#85b7eb"></div></div><span class="bar-pct">16%</span></div>
+      <div class="bar-row"><span class="bar-label">&gt;50%</span><div class="bar-track"><div class="bar-fill" style="width:9%;background:#b5d4f4"></div></div><span class="bar-pct">9%</span></div>
+      <div class="bar-row"><span class="bar-label">&gt;75%</span><div class="bar-track"><div class="bar-fill" style="width:4%;background:#e6f1fb"></div></div><span class="bar-pct">4%</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Top occupations &amp; crypto motivation</div>
+      <div class="bar-row"><span class="bar-label">IT / Technology</span><div class="bar-track"><div class="bar-fill" style="width:14%;background:#0f7c62"></div></div><span class="bar-pct">14%</span></div>
+      <div class="bar-row"><span class="bar-label">Construction / Blue Collar</span><div class="bar-track"><div class="bar-fill" style="width:12%;background:#1d9e75"></div></div><span class="bar-pct">12%</span></div>
+      <div class="bar-row"><span class="bar-label">Trade / Commerce</span><div class="bar-track"><div class="bar-fill" style="width:11%;background:#5dcaa5"></div></div><span class="bar-pct">11%</span></div>
+      <div class="bar-row"><span class="bar-label">Financial Services</span><div class="bar-track"><div class="bar-fill" style="width:9%;background:#9fe1cb"></div></div><span class="bar-pct">9%</span></div>
+      <div class="bar-row"><span class="bar-label">Healthcare</span><div class="bar-track"><div class="bar-fill" style="width:8%;background:#c8edd9"></div></div><span class="bar-pct">8%</span></div>
+      <div style="font-size:11px;color:var(--c-muted);margin-top:8px">IT has the highest share among all industries</div>
+    </div>
+  </div>
+</section>
+
+<!-- CHANNELS -->
+<section id="s-channels" class="section">
+  <h2 class="section-title">Interests &amp; Promotion Channels</h2>
+  <p class="section-desc">Intersection of crypto audience with interests and social platforms · Q1 2026 · Source: SemRush Trends</p>
+
+  <div class="grid-4" style="margin-bottom:20px">
+    <div class="kpi"><div class="kpi-label">IT interest overlap</div><div class="kpi-value" style="color:var(--c-accent)">84.3%</div><div class="kpi-sub">Highly technical audience</div></div>
+    <div class="kpi"><div class="kpi-label">YouTube reach</div><div class="kpi-value" style="color:var(--c-teal)">70.3%</div><div class="kpi-sub">Primary video channel</div></div>
+    <div class="kpi"><div class="kpi-label">VKontakte reach</div><div class="kpi-value">57.1%</div><div class="kpi-sub">Top paid social network</div></div>
+    <div class="kpi"><div class="kpi-label">Finance interest</div><div class="kpi-value">69.9%</div><div class="kpi-sub">Strong cross-pollination</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Interest category overlap</div>
+      <div class="legend-row"><span><span class="legend-dot" style="background:#1d6fae"></span>% of crypto audience visiting</span></div>
+      <div class="bar-row"><span class="bar-label">Online Services</span><div class="bar-track"><div class="bar-fill" style="width:99%;background:#1d6fae"></div></div><span class="bar-pct">99.3%</span></div>
+      <div class="bar-row"><span class="bar-label">Mass Media</span><div class="bar-track"><div class="bar-fill" style="width:97%;background:#1d6fae"></div></div><span class="bar-pct">97.5%</span></div>
+      <div class="bar-row"><span class="bar-label">Information Technology</span><div class="bar-track"><div class="bar-fill" style="width:84%;background:#378add"></div></div><span class="bar-pct">84.3%</span></div>
+      <div class="bar-row"><span class="bar-label">Newspapers</span><div class="bar-track"><div class="bar-fill" style="width:80%;background:#378add"></div></div><span class="bar-pct">80.1%</span></div>
+      <div class="bar-row"><span class="bar-label">Publishing</span><div class="bar-track"><div class="bar-fill" style="width:79%;background:#85b7eb"></div></div><span class="bar-pct">78.8%</span></div>
+      <div class="bar-row"><span class="bar-label">Software &amp; Development</span><div class="bar-track"><div class="bar-fill" style="width:76%;background:#85b7eb"></div></div><span class="bar-pct">75.5%</span></div>
+      <div class="bar-row"><span class="bar-label">Finance</span><div class="bar-track"><div class="bar-fill" style="width:70%;background:#b5d4f4"></div></div><span class="bar-pct">69.9%</span></div>
+      <div class="bar-row"><span class="bar-label">Banking</span><div class="bar-track"><div class="bar-fill" style="width:61%;background:#e6f1fb"></div></div><span class="bar-pct">61.3%</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Social platform reach</div>
+      <div class="legend-row"><span><span class="legend-dot" style="background:#0f7c62"></span>% of crypto audience on platform</span></div>
+      <div class="bar-row"><span class="bar-label">YouTube</span><div class="bar-track"><div class="bar-fill" style="width:70%;background:#0f7c62"></div></div><span class="bar-pct">70.3%</span></div>
+      <div class="bar-row"><span class="bar-label">VKontakte</span><div class="bar-track"><div class="bar-fill" style="width:57%;background:#1d9e75"></div></div><span class="bar-pct">57.1%</span></div>
+      <div class="bar-row"><span class="bar-label">Telegram</span><div class="bar-track"><div class="bar-fill" style="width:41%;background:#5dcaa5"></div></div><span class="bar-pct">40.6% <span style="font-size:10px;color:var(--c-amber)">*web only</span></span></div>
+      <div class="bar-row"><span class="bar-label">GitHub</span><div class="bar-track"><div class="bar-fill" style="width:35%;background:#9fe1cb"></div></div><span class="bar-pct">35.4%</span></div>
+      <div class="bar-row"><span class="bar-label">Reddit</span><div class="bar-track"><div class="bar-fill" style="width:31%;background:#c8edd9"></div></div><span class="bar-pct">31.4%</span></div>
+      <div class="bar-row"><span class="bar-label">Instagram</span><div class="bar-track"><div class="bar-fill" style="width:16%;background:#b5d4f4"></div></div><span class="bar-pct">16.1%</span></div>
+      <div class="bar-row"><span class="bar-label">TikTok</span><div class="bar-track"><div class="bar-fill" style="width:12%;background:#e6f1fb"></div></div><span class="bar-pct">12.3%</span></div>
+      <div class="bar-row"><span class="bar-label">Facebook</span><div class="bar-track"><div class="bar-fill" style="width:10%;background:#e6f1fb"></div></div><span class="bar-pct">10.4%</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- SEGMENTS -->
+<section id="s-segments" class="section">
+  <h2 class="section-title">User Segments &amp; Jobs-to-be-Done</h2>
+  <p class="section-desc">14 user archetypes identified from ~21,000 Telegram messages across INVEST ZONE, КриптоСвин, EMCD RU communities</p>
+
+  <div class="grid-3" style="margin-bottom:8px">
+    <div class="segment-item">
+      <div class="segment-name">RU Resident · Spot / Beginner</div>
+      <div class="segment-jbtd">Needs pre-AML-cleared on-ramp to avoid card freezes under 115-FZ. Typical flow: SBP → Sbppaybingx.ru → USDT in BingX (~10s).</div>
+      <div class="segment-platform"><span class="tag tag-blue">Sbppaybingx.ru</span><span class="tag tag-blue">BingX</span></div>
+    </div>
+    <div class="segment-item">
+      <div class="segment-name">Algo Trader</div>
+      <div class="segment-jbtd">Builds automated bots. Needs P2P funding layer decoupled from execution. Flow: Bybit P2P → Hyperliquid API (Python).</div>
+      <div class="segment-platform"><span class="tag tag-teal">Bybit P2P</span><span class="tag tag-teal">Hyperliquid</span></div>
+    </div>
+    <div class="segment-item">
+      <div class="segment-name">Holder / Wealth Protection</div>
+      <div class="segment-jbtd">Splits funds across 3–5 exchanges in small tranches to avoid AML attention and single-venue failure risk.</div>
+      <div class="segment-platform"><span class="tag tag-amber">3–5 CEXs in parallel</span></div>
+    </div>
+    <div class="segment-item">
+      <div class="segment-name">Power User / Arb</div>
+      <div class="segment-jbtd">Exploits &gt;50 bps price gaps across 4–5 venues simultaneously. Needs sub-5-minute P2P top-up to close arb windows.</div>
+      <div class="segment-platform"><span class="tag tag-blue">Binance</span><span class="tag tag-blue">Bybit</span><span class="tag tag-blue">BingX</span><span class="tag tag-blue">MEXC</span></div>
+    </div>
+    <div class="segment-item">
+      <div class="segment-name">Miner · Hobby / Small Fleet</div>
+      <div class="segment-jbtd">Converts daily BTC mining payouts to rubles via one-tap path. Flow: EMCD pool → EMCD P2P → RUB on card.</div>
+      <div class="segment-platform"><span class="tag tag-teal">EMCD Wallet</span><span class="tag tag-teal">EMCD P2P</span></div>
+    </div>
+    <div class="segment-item">
+      <div class="segment-name">Professional P2P Merchant</div>
+      <div class="segment-jbtd">Runs multi-venue merchant business. Stakes 1,000 USDT on EMCD + 500 USDT on HTX. Accepts RUB via SBP from 3rd parties.</div>
+      <div class="segment-platform"><span class="tag tag-teal">EMCD</span><span class="tag tag-blue">HTX</span><span class="tag tag-blue">Bybit</span></div>
+    </div>
+    <div class="segment-item">
+      <div class="segment-name">Garantex / Bitzlato Refugee</div>
+      <div class="segment-jbtd">Primary exchange froze. Migrates $20–25k+ balance to new P2P rail with fresh bank-card hygiene.</div>
+      <div class="segment-platform"><span class="tag tag-teal">EMCD P2P</span></div>
+    </div>
+    <div class="segment-item">
+      <div class="segment-name">Triangle-scheme Merchant</div>
+      <div class="segment-jbtd">1st-party RU senders extinct. Needs venue permissive of 3rd-party drop payments (SBP name mismatch).</div>
+      <div class="segment-platform"><span class="tag tag-amber">EMCD P2P (triangle-OK)</span></div>
+    </div>
+    <div class="segment-item">
+      <div class="segment-name">Cash-Exchange High-Ticket</div>
+      <div class="segment-jbtd">Off-ramp &gt;300–400k ₽. Uses offline cash exchanger to avoid concentrated 115-FZ attention on bank card.</div>
+      <div class="segment-platform"><span class="tag tag-amber">Bestchange</span><span class="tag tag-amber">Offline exchanger</span></div>
+    </div>
+    <div class="segment-item">
+      <div class="segment-name">OnLock User (no-sell)</div>
+      <div class="segment-jbtd">Pledges BTC for USDT loan to get fiat liquidity without selling exposure. Flow: EMCD OnLock → P2P/Card → repay.</div>
+      <div class="segment-platform"><span class="tag tag-teal">EMCD OnLock</span><span class="tag tag-teal">EMCD Card</span></div>
+    </div>
+    <div class="segment-item">
+      <div class="segment-name">UA Resident</div>
+      <div class="segment-jbtd">All bank cards frozen. Uses crypto card accepting UA documents + Apple Pay for daily expenses.</div>
+      <div class="segment-platform"><span class="tag tag-blue">Bybit Card</span><span class="tag tag-blue">Simple Card</span></div>
+    </div>
+    <div class="segment-item">
+      <div class="segment-name">Beginner via Telegram Mini App</div>
+      <div class="segment-jbtd">Enters crypto from zero without app downloads. Needs Telegram-native flow: wallet + KYC + card + first P2P deal in minutes.</div>
+      <div class="segment-platform"><span class="tag tag-teal">EMCD TMA</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- DRIVERS & BARRIERS -->
+<section id="s-drivers" class="section">
+  <h2 class="section-title">Drivers &amp; Barriers</h2>
+  <p class="section-desc">Key factors that push users toward or away from P2P platforms · Source: Telegram community analysis ~21k messages</p>
+
+  <div class="grid-2">
+    <div>
+      <div style="font-size:12px;font-weight:600;color:var(--c-teal);text-transform:uppercase;letter-spacing:.04em;margin-bottom:12px">✓ Drivers (what pulls users in)</div>
+      <div class="driver-item"><div class="item-title">115-FZ card autoblock pressure</div><div class="item-impact">Impact: Critical · All RU users</div></div>
+      <div class="driver-item"><div class="item-title">Withdrawal speed 2–5 min (Bybit benchmark)</div><div class="item-impact">Impact: Critical · Gold standard</div></div>
+      <div class="driver-item"><div class="item-title">~10s settlement rail (Sbppaybingx → BingX)</div><div class="item-impact">Impact: Critical · Beginners / Spot CIS</div></div>
+      <div class="driver-item"><div class="item-title">Deep liquidity in local fiat (EUR/UAH/RUB)</div><div class="item-impact">Impact: High · All segments</div></div>
+      <div class="driver-item"><div class="item-title">Pre-AML-cleared on-ramp</div><div class="item-impact">Impact: High (RU-specific) · Beginners</div></div>
+      <div class="driver-item"><div class="item-title">Low ticket floor ≤500 ₽ / ~$5</div><div class="item-impact">Impact: High · Beginner segment</div></div>
+      <div class="driver-item"><div class="item-title">Triangle-permissive policy (EMCD)</div><div class="item-impact">Impact: Critical for RU merchants</div></div>
+      <div class="driver-item"><div class="item-title">EMCD 0% commission promo (Jan–Apr 2026)</div><div class="item-impact">Impact: High during promo window</div></div>
+      <div class="driver-item"><div class="item-title">Tight spread 0.5–1% (compressed from 4–10%)</div><div class="item-impact">Impact: High volume / Medium margin</div></div>
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:600;color:var(--c-red);text-transform:uppercase;letter-spacing:.04em;margin-bottom:12px">✗ Barriers (what pushes users away)</div>
+      <div class="barrier-item"><div class="item-title">P2P merchants perceived as triangle-schemers</div><div class="item-impact">Impact: High for small-ticket segment</div></div>
+      <div class="barrier-item"><div class="item-title">VPN required to reach most platforms</div><div class="item-impact">Impact: Medium · Operational tax for all RU</div></div>
+      <div class="barrier-item"><div class="item-title">Anticipated DNS-block of foreign CEXs</div><div class="item-impact">Impact: High long-term retention risk</div></div>
+      <div class="barrier-item"><div class="item-title">High Bybit trading fees → split-stack pattern</div><div class="item-impact">Impact: Medium · Futures traders</div></div>
+      <div class="barrier-item"><div class="item-title">KYC: phone change forces full re-KYC</div><div class="item-impact">Impact: Medium · All CEXs / Spot traders</div></div>
+      <div class="barrier-item"><div class="item-title">EMCD maker deposit 1,000 USDT vs HTX 500 USDT</div><div class="item-impact">Impact: High · P2P Merchants</div></div>
+      <div class="barrier-item"><div class="item-title">444 appeal mentions — inconsistent EMCD process</div><div class="item-impact">Impact: High · Merchants vs Binance/Bybit standard</div></div>
+      <div class="barrier-item"><div class="item-title">678 scam mentions — cross-venue serial scammers</div><div class="item-impact">Impact: High · All EMCD P2P users</div></div>
+      <div class="barrier-item"><div class="item-title">P2P UI buried after EMCD redesign (Mar 2026)</div><div class="item-impact">Impact: Medium UX friction during 0% promo</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- PLATFORMS -->
+<section id="s-platforms" class="section">
+  <h2 class="section-title">Platforms Traffic &amp; Marketing</h2>
+  <p class="section-desc">Unique RU visitors avg per month Q1 2026 · Source: SemRush Traffic Analytics</p>
+
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-title">Monthly unique RU visitors by P2P platform</div>
+    <div class="legend-row"><span><span class="legend-dot" style="background:#1d6fae"></span>Unique visitors (000s)</span></div>
+    <div style="position:relative;height:280px"><canvas id="trafficChart" role="img" aria-label="Bar chart of monthly unique RU visitors: Bybit 1.5M, HTX 836K, Bitget 580.7K, KuCoin 488.3K, Gate 457.6K, MEXC 346.7K, OKX 265.1K, BingX 195.3K, CoinEx 57.6K">Platform traffic: Bybit 1.5M, HTX 836K, Bitget 580.7K, KuCoin 488.3K, Gate 457.6K, MEXC 346.7K, OKX 265.1K, BingX 195.3K, CoinEx 57.6K.</canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Recent marketing campaigns · RU-targeted</div>
+    <div class="scroll-table">
+    <table class="competitor-table">
+      <thead><tr><th>Exchange</th><th>Campaign</th><th>Period</th><th>Prize / Condition</th><th>RU focus</th></tr></thead>
+      <tbody>
+        <tr><td><span class="tag tag-blue">Bybit</span></td><td>Best Price Program for P2P Merchants</td><td>Ongoing</td><td>200 USDT/week</td><td><span class="check">✓</span></td></tr>
+        <tr><td><span class="tag tag-blue">Bybit</span></td><td>P2P Block Trade Merchant Contest</td><td>May–Jul 2025</td><td>10,000 USDT</td><td><span class="check">✓</span></td></tr>
+        <tr><td><span class="tag tag-amber">MEXC</span></td><td>World-first Negative P2P Fee Promo (RUB)</td><td>Jan–Feb 2026</td><td>Up to 3% cashback</td><td><span class="check">✓ RU</span></td></tr>
+        <tr><td><span class="tag tag-amber">MEXC</span></td><td>Weekly RUB Merchant Leaderboard</td><td>Aug–Sep 2024</td><td>400 USDT/week</td><td><span class="check">✓ RU</span></td></tr>
+        <tr><td><span class="tag tag-teal">Bitget</span></td><td>Weekly Rewards for Verified RUB P2P</td><td>May–Jul 2026</td><td>300 USDT/week</td><td><span class="check">✓</span></td></tr>
+        <tr><td><span class="tag tag-teal">Gate.io</span></td><td>Competition for best price in RUB</td><td>Feb–Mar 2026</td><td>50–400 USDT top-10</td><td><span class="check">✓ RU</span></td></tr>
+        <tr><td><span class="tag tag-teal">Gate.io</span></td><td>Rewards for qualified merchants RUB</td><td>Nov–Dec 2025</td><td>500 USDT pool/week</td><td><span class="check">✓ RU</span></td></tr>
+        <tr><td>HTX</td><td>P2P Trading Check-In Challenge</td><td>Apr 2026</td><td>3,000 USDT pool</td><td>Global</td></tr>
+        <tr><td>HTX</td><td>Weekly Rewards for Verified RUB Advertisers</td><td>Feb–Mar 2024</td><td>Up to $50/week</td><td>Global</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<!-- EMCD AWARENESS -->
+<section id="s-awareness" class="section">
+  <h2 class="section-title">EMCD Brand Awareness</h2>
+  <p class="section-desc">Signals of EMCD recognition and presence among P2P crypto users in Russia · Source: Perplexity AI (manually validated)</p>
+
+  <div class="grid-4" style="margin-bottom:20px">
+    <div class="kpi"><div class="kpi-label">App installs</div><div class="kpi-value" style="color:var(--c-teal)">100K+</div><div class="kpi-sub">Google Play, 4.4 rating</div></div>
+    <div class="kpi"><div class="kpi-label">Organic recognition</div><div class="kpi-value" style="color:var(--c-amber)">Weak</div><div class="kpi-sub">vs Binance/Bybit/OKX default</div></div>
+    <div class="kpi"><div class="kpi-label">Positioning</div><div class="kpi-value" style="font-size:16px">Niche Alt</div><div class="kpi-sub">Local replacement for int'l P2P</div></div>
+    <div class="kpi"><div class="kpi-label">Trust source</div><div class="kpi-value" style="font-size:16px">Functional</div><div class="kpi-sub">App ratings, not community-earned</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Awareness signals by research area</div>
+    <div class="awareness-row" style="font-size:11px;font-weight:600;color:var(--c-muted);text-transform:uppercase;letter-spacing:.04em">
+      <span>Research area</span><span>Interpretation</span><span>Signal type</span><span>Strength</span>
+    </div>
+    <div class="awareness-row"><span class="awareness-label">App store visibility</span><span style="font-size:12px;color:var(--c-muted)">100K+ installs, drives active usage flow</span><span class="tag tag-teal">Active Usage</span><span class="signal-pill signal-moderate">Moderate</span></div>
+    <div class="awareness-row"><span class="awareness-label">PR-driven visibility</span><span style="font-size:12px;color:var(--c-muted)">High PR in Bits.media, primarily promotional</span><span class="tag tag-blue">Awareness</span><span class="signal-pill signal-strong">Strong</span></div>
+    <div class="awareness-row"><span class="awareness-label">Media editorial mention</span><span style="font-size:12px;color:var(--c-muted)">Crypto Awards 2024 · P2P leader award</span><span class="tag tag-teal">Recognition</span><span class="signal-pill signal-moderate">Moderate</span></div>
+    <div class="awareness-row"><span class="awareness-label">Telegram channel metrics</span><span style="font-size:12px;color:var(--c-muted)">Measurable audience · @emcdnews, @emcd_community</span><span class="tag tag-teal">Ecosystem</span><span class="signal-pill signal-strong">Strong</span></div>
+    <div class="awareness-row"><span class="awareness-label">OTC / P2P community presence</span><span style="font-size:12px;color:var(--c-muted)">In "alternatives to Binance P2P" aggregator lists</span><span class="tag tag-blue">P2P Utility</span><span class="signal-pill signal-moderate">Moderate</span></div>
+    <div class="awareness-row"><span class="awareness-label">YouTube influencer content</span><span style="font-size:12px;color:var(--c-muted)">Guides &amp; reviews, often affiliate/paid</span><span class="tag tag-blue">Consideration</span><span class="signal-pill signal-moderate">Moderate</span></div>
+    <div class="awareness-row"><span class="awareness-label">Reddit P2P discussion</span><span style="font-size:12px;color:var(--c-muted)">Sparse; skews toward mining, not P2P</span><span class="tag tag-amber">Community</span><span class="signal-pill signal-weak">Weak</span></div>
+    <div class="awareness-row"><span class="awareness-label">YouTube organic comments</span><span style="font-size:12px;color:var(--c-muted)">Promotional videos dominate, not organic</span><span class="tag tag-amber">Community</span><span class="signal-pill signal-weak">Weak</span></div>
+    <div class="awareness-row"><span class="awareness-label">Competitor visibility</span><span style="font-size:12px;color:var(--c-muted)">Binance/Bybit/OKX dominate; EMCD is local alt</span><span class="tag tag-blue">Ecosystem</span><span class="signal-pill signal-strong">Incumbents strong</span></div>
+    <div class="awareness-row"><span class="awareness-label">Media narrative</span><span style="font-size:12px;color:var(--c-muted)">"Local replacement for int'l P2P" — may be hype</span><span class="tag tag-teal">Recognition</span><span class="signal-pill signal-moderate">Moderate</span></div>
+  </div>
+</section>
+
+<!-- COMPETITORS -->
+<section id="s-competitors" class="section">
+  <h2 class="section-title">Competitor Comparison</h2>
+  <p class="section-desc">Feature &amp; positioning matrix for major P2P platforms serving RU/CIS market · Q1 2026</p>
+
+  <div class="scroll-table">
+  <table class="competitor-table">
+    <thead>
+      <tr>
+        <th style="min-width:150px">Feature</th>
+        <th class="col-emcd" style="min-width:110px">EMCD P2P</th>
+        <th style="min-width:100px">Bybit P2P</th>
+        <th style="min-width:90px">MEXC</th>
+        <th style="min-width:80px">HTX</th>
+        <th style="min-width:80px">Bitget</th>
+        <th style="min-width:80px">Gate.io</th>
+        <th style="min-width:80px">BingX</th>
+        <th style="min-width:80px">KuCoin</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>RU visitors/month</td>
+        <td class="col-emcd"><strong>18.6K</strong></td>
+        <td><strong>1.5M</strong></td>
+        <td>347K</td>
+        <td>836K</td>
+        <td>581K</td>
+        <td>458K</td>
+        <td>195K</td>
+        <td>488K</td>
+      </tr>
+      <tr>
+        <td>KYC required</td>
+        <td class="col-emcd"><span class="cross">✗</span> No (from Oct 2025 — for P2P)</td>
+        <td><span class="check">✓</span> Yes Lv.1</td>
+        <td><span class="check">✓</span> Yes</td>
+        <td><span class="check">✓</span> Minimal</td>
+        <td><span class="check">✓</span> Yes</td>
+        <td><span class="check">✓</span> Yes</td>
+        <td><span class="check">✓</span> Yes</td>
+        <td><span class="check">✓</span> Yes</td>
+      </tr>
+      <tr>
+        <td>P2P fees</td>
+        <td class="col-emcd"><strong>0%</strong></td>
+        <td>0.3% (RUB buy, since Jan 2026)</td>
+        <td>0% / 3% cashback</td>
+        <td>0%</td>
+        <td>0%</td>
+        <td>0%</td>
+        <td>0%</td>
+        <td>0%</td>
+      </tr>
+      <tr>
+        <td>Transaction speed</td>
+        <td class="col-emcd">5 min – 2 hrs</td>
+        <td>8–20 min</td>
+        <td>Few min</td>
+        <td>Few min</td>
+        <td>Few min</td>
+        <td>Few min</td>
+        <td>15 min – 2 hrs</td>
+        <td>~15 min</td>
+      </tr>
+      <tr>
+        <td>Fiat currencies</td>
+        <td class="col-emcd">20</td>
+        <td>70+</td>
+        <td>55+</td>
+        <td>78+</td>
+        <td>76+</td>
+        <td>60+</td>
+        <td>69+</td>
+        <td>73+</td>
+      </tr>
+      <tr>
+        <td>Crypto support</td>
+        <td class="col-emcd">10+</td>
+        <td>300+</td>
+        <td>2,800+</td>
+        <td>700+</td>
+        <td>800+</td>
+        <td>—</td>
+        <td>1,000+</td>
+        <td>1,000+</td>
+      </tr>
+      <tr>
+        <td>Sanctioned RU banks</td>
+        <td class="col-emcd"><span class="check">✓</span> Available</td>
+        <td><span class="check">✓</span> In "Bank Transfers"</td>
+        <td><span class="check">✓</span> Yes + SBP</td>
+        <td><span class="check">✓</span> Yes + SBP</td>
+        <td><span class="check">✓</span> Yes + SBP</td>
+        <td><span class="check">✓</span> Yes + SBP</td>
+        <td><span class="check">✓</span> Yes + SBP</td>
+        <td><span class="check">✓</span> SBP (likely hidden)</td>
+      </tr>
+      <tr>
+        <td>Maker deposit</td>
+        <td class="col-emcd">1,000 USDT</td>
+        <td>Variable</td>
+        <td>Variable</td>
+        <td><strong>500 USDT</strong></td>
+        <td>Variable</td>
+        <td>Variable</td>
+        <td>Variable</td>
+        <td>Variable</td>
+      </tr>
+      <tr>
+        <td>Trustpilot rating</td>
+        <td class="col-emcd">Issues (not working)</td>
+        <td>2.9</td>
+        <td>1.8</td>
+        <td>1.3</td>
+        <td>2.3</td>
+        <td>1.3</td>
+        <td>1.6</td>
+        <td>1.8</td>
+      </tr>
+      <tr>
+        <td>Unique advantage</td>
+        <td class="col-emcd" style="color:var(--c-teal)">Mining → Wallet → P2P → Card ecosystem</td>
+        <td>Deepest RUB/EUR/UAH liquidity, 2–5 min benchmark</td>
+        <td>Widest crypto selection, negative fee promos</td>
+        <td>Oldest audience, low maker deposit</td>
+        <td>RUB price competition focus</td>
+        <td>Weekly RUB merchant rewards</td>
+        <td>SBP via Paycat third-party</td>
+        <td>User-friendly for beginners</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+
+
+<!-- DATA SOURCES -->
+<section id="s-sources" class="section">
+  <h2 class="section-title">Data Sources</h2>
+  <p class="section-desc">All sources used in MRT-245 research · data collection period: 2024 – Q1 2026</p>
+
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-title">Audience &amp; Demographics</div>
+    <table class="competitor-table">
+      <thead><tr><th>Source</th><th>Description</th><th>Period</th><th>Link</th></tr></thead>
+      <tbody>
+        <tr><td>SemRush .Trends — Audience Insights</td><td>Demographics, interests and behavior of P2P platform audiences</td><td>Q1 2026</td><td><a href="https://www.semrush.com/analytics/audience-insights/" target="_blank" style="color:var(--c-accent)">semrush.com ↗</a></td></tr>
+        <tr><td>SemRush — Traffic Analytics</td><td>Per-domain traffic breakdown (unique visitors, geography)</td><td>Q1 2026</td><td><a href="https://www.semrush.com/analytics/traffic/" target="_blank" style="color:var(--c-accent)">semrush.com ↗</a></td></tr>
+        <tr><td>RBC — RU Cryptocurrency Owners Survey</td><td>Survey of cryptocurrency holders in Russia</td><td>10.04.2026</td><td><a href="https://www.rbc.ru/crypto/news/69d8c8b09a79476486924646" target="_blank" style="color:var(--c-accent)">rbc.ru ↗</a></td></tr>
+        <tr><td>Grinex Research — Russian Crypto User Demographics Survey</td><td>Demographic study of Russian crypto users</td><td>Mar 2026</td><td><a href="https://journal.grinex.io/post/issledovanie_grinex_pochti_tret_rossiyanok_polzuetsya_kriptovalyutami" target="_blank" style="color:var(--c-accent)">grinex.io ↗</a></td></tr>
+        <tr><td>Sberanalytics — Russian Crypto Wallet Potential &amp; Attitudes Study</td><td>Potential crypto wallet users and attitudes in Russia</td><td>2025</td><td><a href="https://bits.media/sberbank-raskryl-chislo-potentsialnykh-polzovateley-kriptokoshelkov-v-rossii/" target="_blank" style="color:var(--c-accent)">bits.media ↗</a></td></tr>
+        <tr><td>Sravni / Stape — Russian Public Attitude Surveys on Crypto</td><td>Public surveys on Russian attitudes toward cryptocurrency</td><td>2024–2025</td><td><a href="https://forklog.com/en/survey-russians-prefer-salaries-in-dollars-over-cryptocurrency/" target="_blank" style="color:var(--c-accent)">forklog.com ↗</a></td></tr>
+        <tr><td>Bank of Russia (CBR) — Cyber Fraud Victim Portrait 2024</td><td>Crypto market activity statistics and cyber fraud data</td><td>2024</td><td><a href="https://www.cbr.ru/statistics/information_security/cyber_portrait/2024/" target="_blank" style="color:var(--c-accent)">cbr.ru ↗</a></td></tr>
+        <tr><td>Finam / bits.media — Bitcoin holdings and market data</td><td>Bank of Russia data on citizens' Bitcoin accumulations</td><td>2025</td><td><a href="https://bits.media/bank-rossii-raskryl-summu-nakopleniy-grazhdan-v-bitkoinakh/" target="_blank" style="color:var(--c-accent)">bits.media ↗</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-title">Regulation &amp; Market Context</div>
+    <table class="competitor-table">
+      <thead><tr><th>Source</th><th>Description</th><th>Period</th><th>Link</th></tr></thead>
+      <tbody>
+        <tr><td>RBC / Kommersant / Forbes.ru — Russian regulatory reporting</td><td>Regulatory coverage of cryptocurrency in Russia</td><td>2025–2026</td><td><a href="https://www.rbc.ru/crypto/news/68c16af79a7947d8e8977983" target="_blank" style="color:var(--c-accent)">rbc.ru ↗</a></td></tr>
+        <tr><td>Chainalysis — EU Russia Sanctions Package</td><td>Impact of EU sanctions packages on the Russian crypto market</td><td>Apr 2026</td><td><a href="https://www.chainalysis.com/blog/eu-russia-sactions-package-april-2026/" target="_blank" style="color:var(--c-accent)">chainalysis.com ↗</a></td></tr>
+        <tr><td>RBC / Binance — 115-FZ and P2P</td><td>Why P2P does not violate Russian law under 115-FZ</td><td>2025</td><td><a href="https://companies.rbc.ru/news/WJPEGLzKMc/kriptovalyuta-i-115-fz-pochemu-p2p-ne-narushaet-zakonyi-rossijskoj-federatsii/" target="_blank" style="color:var(--c-accent)">rbc.ru ↗</a></td></tr>
+        <tr><td>RBC / Lenta.ru — Ruble instability &amp; crypto demand</td><td>Ruble devaluation driving demand for crypto as a store of value</td><td>2025</td><td><a href="https://lenta.ru/news/2025/11/10/v-rossii-podschitali-storonnikov-i-protivnikov-kriptovalyut/" target="_blank" style="color:var(--c-accent)">lenta.ru ↗</a></td></tr>
+        <tr><td>MEXC / BeInCrypto / U.Today — Russian crypto regulation 2026</td><td>Analysis of Russian crypto regulation developments in 2026</td><td>2026</td><td><a href="https://beincrypto.com/russia-crypto-regulation-2026/" target="_blank" style="color:var(--c-accent)">beincrypto.com ↗</a></td></tr>
+        <tr><td>Coinspot.io — EU 20th Sanctions Package impact</td><td>Impact of the 20th EU sanctions package on the Russian crypto sector</td><td>May 2026</td><td><a href="https://coinspot.io/en/europe_and_russia/eus-20th-sanctions-package-will-affect-the-entire-russian-crypto-sector-starting-may-2026/" target="_blank" style="color:var(--c-accent)">coinspot.io ↗</a></td></tr>
+        <tr><td>DL News / Disruption Banking — Russia DeFi &amp; crypto market</td><td>How the war is pushing Russians toward DeFi — market analysis</td><td>2025</td><td><a href="https://www.dlnews.com/articles/regulation/war-pushes-russians-toward-defi-study-shows/" target="_blank" style="color:var(--c-accent)">dlnews.com ↗</a></td></tr>
+        <tr><td>hexn.io — Cryptocurrency in Russia 2025</td><td>What is allowed, what is prohibited, and how to avoid 115-FZ scrutiny</td><td>2025</td><td><a href="https://hexn.io/local-updates/cryptocurrency-in-russia-2025-whats-allowed-whats-prohibited-and-how-to-avoid-115-fz-scrutiny-x8g9dym2l20tdm2dlb1wkzqu" target="_blank" style="color:var(--c-accent)">hexn.io ↗</a></td></tr>
+        <tr><td>moscow-city.guide — P2P in cryptocurrency</td><td>What is P2P, how to earn on exchange, commissions and risks</td><td>2025</td><td><a href="https://moscow-city.guide/kriptovlyuta/p2p-v-kriptovalyute-chto-eto-kak-zarabotat-na-obmene-komissii-i-riski/" target="_blank" style="color:var(--c-accent)">moscow-city.guide ↗</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-title">EMCD — Brand &amp; Product</div>
+    <table class="competitor-table">
+      <thead><tr><th>Source</th><th>Description</th><th>Link</th></tr></thead>
+      <tbody>
+        <tr><td>Google Play — EMCD app listing</td><td>Install count and user reviews (100K+ installs, 4.4 ★)</td><td><a href="https://play.google.com/store/apps/details?id=io.emcd.emcd_flutter.prod&hl=en_NZ" target="_blank" style="color:var(--c-accent)">play.google.com ↗</a></td></tr>
+        <tr><td>Bits.media PR — EMCD as a replacement for international P2P</td><td>How EMCD became a replacement for foreign companies in the CIS P2P market</td><td><a href="https://bits.media/pr/kak-emcd-stali-zamenoy-zarubezhnykh-kompaniy-na-rynke-p2p-v-sng/" target="_blank" style="color:var(--c-accent)">bits.media ↗</a></td></tr>
+        <tr><td>VC.ru — Crypto Awards 2024</td><td>EMCD named P2P leader at Crypto Awards 2024</td><td><a href="https://vc.ru/crypto/1803995-crypto-awards-2024-kompaniya-emcd-lider-sredi-p2p-servisov" target="_blank" style="color:var(--c-accent)">vc.ru ↗</a></td></tr>
+        <tr><td>Monetory.io — P2P aggregator listing</td><td>EMCD listed in the P2P exchange aggregator directory</td><td><a href="https://monetory.io/en/exchangers/platforms/emcd" target="_blank" style="color:var(--c-accent)">monetory.io ↗</a></td></tr>
+        <tr><td>YouTube — EMCD P2P review</td><td>Example video: "Buying and selling crypto via P2P on EMCD"</td><td><a href="https://www.youtube.com/watch?v=xNrWO1ieXd8" target="_blank" style="color:var(--c-accent)">youtube.com ↗</a></td></tr>
+        <tr><td>EMCD.io — P2P product page</td><td>P2P Crypto Exchange — Buy &amp; Sell Bitcoin, USDT Instantly</td><td><a href="https://emcd.io/crypto-p2p/" target="_blank" style="color:var(--c-accent)">emcd.io ↗</a></td></tr>
+        <tr><td>Telemetr — @emcdnews channel metrics</td><td>Public Telegram channel statistics for EMCD (subscribers, activity)</td><td><a href="https://telemetr.io/en/channels/1155375076-emcdnews" target="_blank" style="color:var(--c-accent)">telemetr.io ↗</a></td></tr>
+        <tr><td>BeInCrypto — Binance P2P alternatives</td><td>EMCD featured in "top 8 alternatives to Binance P2P" list</td><td><a href="https://ru.beincrypto.com/learn/alternativa-binance-p2p/" target="_blank" style="color:var(--c-accent)">beincrypto.com ↗</a></td></tr>
+        <tr><td>HappyCoin — regional narrative</td><td>"P2P in Russia is EMCD" — local platform replacing international P2P leaders</td><td><a href="https://happycoin.club/r2r-v-rossii-eto-emcd-kak-lokalnaya-platforma-zamenila-mezhdunarodnyh-liderov-p2p-na-rynke-sng/" target="_blank" style="color:var(--c-accent)">happycoin.club ↗</a></td></tr>
+        <tr><td>Markets BusinessInsider / EIN — user numbers</td><td>EMCD: 50,000 mined coins and 100,000 new users in 2024</td><td><a href="https://markets.businessinsider.com/news/stocks/50-000-mined-coins-and-100-000-new-users-emcd-summarizes-2024-1034156905" target="_blank" style="color:var(--c-accent)">businessinsider.com ↗</a></td></tr>
+        <tr><td>Bits.media / bitcoins-mining.net — niche press</td><td>EMCD P2P platform: buy and sell crypto without KYC</td><td><a href="https://bits.media/pr/p2p-ploshchadka-emcd-pokupka-i-prodazha-kriptovalyut-bez-kyc/" target="_blank" style="color:var(--c-accent)">bits.media ↗</a></td></tr>
+        <tr><td>ForkLog — alternatives guide</td><td>EMCD featured in "no-CEX: alternative crypto exchange services" guide</td><td><a href="https://forklog.com/en/no-cex-a-guide-to-alternative-crypto-exchange-services/" target="_blank" style="color:var(--c-accent)">forklog.com ↗</a></td></tr>
+        <tr><td>Trustpilot — EMCD reviews</td><td>External user reviews and ratings for EMCD</td><td><a href="https://www.trustpilot.com/review/emcd.io" target="_blank" style="color:var(--c-accent)">trustpilot.com ↗</a></td></tr>
+        <tr><td>Phemex — EMCD USDT card launch</td><td>EMCD introduces global crypto payment card for USDT transactions</td><td><a href="https://phemex.com/ru/news/article/emcd-introduces-global-crypto-payment-card-for-usdt-transactions-34870" target="_blank" style="color:var(--c-accent)">phemex.com ↗</a></td></tr>
+        <tr><td>Pro-Blockchain — independent review</td><td>Review of alternative crypto exchange services; EMCD P2P launch in 2023</td><td><a href="https://pro-blockchain.com/bez-cex-obzor-al-ternativnykh-servisov-dlya-obmena-kriptovalyut" target="_blank" style="color:var(--c-accent)">pro-blockchain.com ↗</a></td></tr>
+        <tr><td>Remocate — affiliate manager vacancy</td><td>Job listing: Affiliate Manager at EMCD — evidence of active growth via affiliates</td><td><a href="https://www.remocate.app/jobs/affiliate-manager-4" target="_blank" style="color:var(--c-accent)">remocate.app ↗</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-title">Telegram Communities (Primary Data)</div>
+    <table class="competitor-table">
+      <thead><tr><th>Channel / Chat</th><th>Type</th><th>Period</th><th>Link</th></tr></thead>
+      <tbody>
+        <tr><td>INVEST ZONE Chat</td><td>Peer chat (P2P traders)</td><td>Apr 2025 – Feb 2026</td><td style="color:var(--c-muted)">Telegram (private)</td></tr>
+        <tr><td>KriptoSvin Chat</td><td>UA-located community chat</td><td>Feb – Apr 2026</td><td style="color:var(--c-muted)">Telegram (private)</td></tr>
+        <tr><td>INVEST ZONE | Khairullin broadcast</td><td>BingX-affiliated channel</td><td>Apr 2025 – Apr 2026</td><td style="color:var(--c-muted)">Telegram (private)</td></tr>
+        <tr><td>EMCD RU Community</td><td>Official EMCD community</td><td>Jan – Apr 2026</td><td><a href="https://t.me/emcd_community" target="_blank" style="color:var(--c-accent)">t.me/emcd_community ↗</a></td></tr>
+        <tr><td>EMCD P2P channel</td><td>P2P-specific EMCD channel</td><td>Jan – Apr 2026</td><td style="color:var(--c-muted)">Telegram (private)</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:12px;padding:10px 14px;background:var(--c-accent-bg);border-radius:8px;font-size:12px;color:var(--c-accent)">
+      Telegram community analysis performed with Claude AI: ~21,000 messages total across all channels. Results manually validated.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Competitor Marketing Campaigns (Official Exchange Websites)</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <a href="https://announcements.bybit.com/ru-RU/article/be-a-p2p-block-trade-advertiser-and-win-your-share-of-10-000-usdt--blt58ccfe1e463dfd63/" target="_blank" class="tag tag-blue">Bybit P2P Block Trade Contest ↗</a>
+      <a href="https://announcements.bybit.com/ru-RU/article/all-promo-bybit-bltf0c7b1c26ebcc663/?category=latest_activities&cid=1913095113941192704" target="_blank" class="tag tag-blue">Bybit Best Price Program ↗</a>
+      <a href="https://www.htx.com/support/74961081895150" target="_blank" class="tag tag-teal">HTX RUB Weekly Rewards ↗</a>
+      <a href="https://www.htx.com/support/25029869108543" target="_blank" class="tag tag-teal">HTX Check-In Challenge ↗</a>
+      <a href="https://www.htx.com/support/35032890964492" target="_blank" class="tag tag-teal">HTX Pizza Day Bonus ↗</a>
+      <a href="https://www.mexc.com/ru-RU/support/articles/17827791518109" target="_blank" class="tag tag-amber">MEXC RUB Merchant Leaderboard ↗</a>
+      <a href="https://blog.mexc.com/ru/the-first-p2p-trading-in-the-world-with-a-negative-fee-on-mexc-to-earn-up-to-3-when-trading-in-rubles/" target="_blank" class="tag tag-amber">MEXC Negative Fee Promo ↗</a>
+      <a href="https://www.mexc.com/ru-RU/support/articles/17827791522557" target="_blank" class="tag tag-amber">MEXC RUB Taker Cashback ↗</a>
+      <a href="https://www.bitget.com/ru/support/articles/12560603883938" target="_blank" class="tag tag-teal">Bitget Weekly RUB Rewards ↗</a>
+      <a href="https://www.bitget.com/ru/support/articles/12560603847555" target="_blank" class="tag tag-teal">Bitget Daily Price Challenge ↗</a>
+      <a href="https://www.bitget.com/ru/support/articles/12560603846510" target="_blank" class="tag tag-teal">Bitget Newcomer Challenge ↗</a>
+      <a href="https://www.gate.com/ru/announcements/article/49891" target="_blank" class="tag tag-blue">Gate.io RUB Price Competition ↗</a>
+      <a href="https://www.gate.com/ru/announcements/article/48300" target="_blank" class="tag tag-blue">Gate.io Qualified Merchants ↗</a>
+      <a href="https://www.gate.com/ru/announcements/article/50827" target="_blank" class="tag tag-blue">Gate.io 13th Anniversary ↗</a>
+      <a href="https://www.gate.com/ru/announcements/article/50472" target="_blank" class="tag tag-blue">Gate.io Breach Report Reward ↗</a>
+      <a href="https://www.gate.com/announcements/article/34022" target="_blank" class="tag tag-blue">Gate.io New Merchant Prize Pool ↗</a>
+    </div>
+  </div>
+</section>
+
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('s-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (id === 'demographics' && !window._ageChartDone) initDemographicsCharts();
+  if (id === 'platforms' && !window._trafficChartDone) initTrafficChart();
+}
+
+function initDemographicsCharts() {
+  window._ageChartDone = true;
+  new Chart(document.getElementById('ageChart'), {
+    type: 'bar',
+    data: {
+      labels: ['18–24', '25–34', '35–44', '45–54', '55–64', '65+'],
+      datasets: [{
+        label: 'Share %',
+        data: [12.4, 21.3, 24.9, 21.3, 14.7, 5.6],
+        backgroundColor: ['#b5d4f4','#85b7eb','#1d6fae','#378add','#85b7eb','#e6f1fb'],
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.parsed.y.toFixed(1) + '%' }}},
+      scales: {
+        y: { ticks: { callback: v => v + '%', font: { size: 11 }}, grid: { color: '#f0f0f0' }},
+        x: { ticks: { font: { size: 11 }}, grid: { display: false }}
+      }
+    }
+  });
+  new Chart(document.getElementById('genderChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Male', 'Female'],
+      datasets: [{ data: [85.6, 14.4], backgroundColor: ['#1d6fae','#b5d4f4'], borderWidth: 0 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '65%',
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.label + ': ' + ctx.parsed.toFixed(1) + '%' }}}
+    }
+  });
+}
+
+function initTrafficChart() {
+  window._trafficChartDone = true;
+  new Chart(document.getElementById('trafficChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Bybit P2P','HTX','Bitget','KuCoin','Gate.com','MEXC','OKX P2P','BingX','CoinEx'],
+      datasets: [{
+        label: 'Unique visitors (K)',
+        data: [1500, 836, 580.7, 488.3, 457.6, 346.7, 265.1, 195.3, 57.6],
+        backgroundColor: ['#1d6fae','#378add','#378add','#85b7eb','#85b7eb','#85b7eb','#b5d4f4','#b5d4f4','#e6f1fb'],
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => (ctx.parsed.y >= 1000 ? (ctx.parsed.y/1000).toFixed(1) + 'M' : ctx.parsed.y + 'K') + ' visitors' }}},
+      scales: {
+        y: { ticks: { callback: v => v >= 1000 ? (v/1000).toFixed(1) + 'M' : v + 'K', font: { size: 11 }}, grid: { color: '#f0f0f0' }},
+        x: { ticks: { font: { size: 11 }, maxRotation: 35 }, grid: { display: false }}
+      }
+    }
+  });
+}
+
+window.addEventListener('load', function() {
+  initDemographicsCharts();
+});
+</script>
+</body>
+</html>
